@@ -8,7 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
-import { Parser } from 'tar';
+import { pipeline } from 'node:stream/promises';
+import { list } from 'tar';
 
 type Options = {
     filter?: (name: string) => boolean,
@@ -19,7 +20,8 @@ export async function unpackTar(
     directory: string,
     options: Options = {},
 ) {
-    const parser = new Parser({
+    await list({
+        input: stream,
         filter: (path) => {
             if (options.filter) {
                 return options.filter(path);
@@ -27,7 +29,7 @@ export async function unpackTar(
 
             return true;
         },
-        onReadEntry: (entry) => {
+        onEntry: async (entry) => {
             const localPath = options.name ?
                 options.name(entry.path) :
                 entry.path;
@@ -35,21 +37,11 @@ export async function unpackTar(
             const destinationPath = path.join(directory, localPath);
             const destinationDirectoryPath = path.dirname(destinationPath);
 
-            fs.promises.mkdir(destinationDirectoryPath, { recursive: true });
+            await fs.promises.mkdir(destinationDirectoryPath, { recursive: true });
 
             const destinationStream = fs.createWriteStream(destinationPath);
 
-            entry.pipe(destinationStream);
+            await pipeline(entry.body, destinationStream);
         },
-    });
-
-    return new Promise<void>((
-        resolve,
-        reject,
-    ) => {
-        parser.on('end', () => resolve());
-        parser.on('error', (err) => reject(err));
-
-        stream.pipe(parser);
     });
 }
