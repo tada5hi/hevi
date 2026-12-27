@@ -172,6 +172,16 @@ describe('helm > chart > helpers > load', () => {
             .toEqual(['legacy', 'apps/{a,b}', '{c,d}/**']);
     });
 
+    it('should not split inside of nested braces', () => {
+        const input = 'apps/{api,worker-{blue,green}},legacy';
+        const expected = ['apps/{api,worker-{blue,green}}', 'legacy'];
+
+        expect(normalizeHelmChartsLoadOptions({ include: input, exclude: input })).toEqual({
+            include: expected,
+            exclude: expected,
+        });
+    });
+
     it('should keep an empty include array', () => {
         expect(normalizeHelmChartsLoadOptions({ include: [] }).include).toEqual([]);
     });

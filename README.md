@@ -101,8 +101,9 @@ npx hevi package ./charts --include 'apps/**' --exclude 'apps/legacy,apps/*-test
 | `apps/*`  | charts in the direct subdirectories of `apps`    |
 | `apps/**` | the chart in `apps` and every chart below        |
 
-`--exclude` takes precedence over `--include`. Charts that are filtered out are neither
-read nor modified, so a `file://` dependency on one keeps its current version. Quote the
+`--exclude` takes precedence over `--include`. Hevi neither reads nor modifies charts
+that are filtered out, so a `file://` dependency on one keeps its current version (`package`
+still bundles it, since helm resolves the dependency). Quote the
 patterns to keep the shell from expanding them.
 
 `release` uploads everything in `.hevi/packages`, so the `package` filters decide what is

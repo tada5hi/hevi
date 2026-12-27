@@ -86,6 +86,19 @@ describe('binary > module', () => {
         expect(output).toEqual('value-true');
     });
 
+    it('should prefer provided variables over the defaults', async () => {
+        const bin = new NodeBinary();
+        const custom = path.join(os.tmpdir(), 'hevi-custom-path');
+
+        const output = await bin.execute(
+            ['-e', 'process.stdout.write(process.env.HELM_EXPERIMENTAL_OCI + process.env.PATH)'],
+            { env: { HELM_EXPERIMENTAL_OCI: '0', PATH: `${custom}${path.delimiter}${process.env.PATH}` } },
+        );
+
+        expect(output.startsWith('0')).toBeTruthy();
+        expect(output.split(path.delimiter)).toContain(custom);
+    });
+
     it('should surface stderr when the process exits without reading stdin', async () => {
         const bin = new NodeBinary();
 

@@ -91,9 +91,9 @@ export abstract class Binary implements IBinary {
                 cwd: this.cwd,
                 env: {
                     ...process.env,
-                    ...env,
                     HELM_EXPERIMENTAL_OCI: '1',
-                    PATH: this.directory + (this.platform === 'win32' ? ';' : ':') + process.env.PATH,
+                    ...env,
+                    PATH: this.directory + (this.platform === 'win32' ? ';' : ':') + (env.PATH ?? process.env.PATH),
                 },
             },
         };

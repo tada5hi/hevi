@@ -7,11 +7,42 @@
 
 import type { HelmChartsLoadOptions, HelmChartsLoadOptionsNormalized } from './types';
 
-// comma or line break, unless inside of a brace set, e.g. {a,b}
-const PATTERN_SEPARATOR = /[,\n](?![^{]*\})/;
+/**
+ * Split by line break and by comma, unless the comma is part of a (nested)
+ * brace set, e.g. {a,b-{c,d}}.
+ *
+ * @param input
+ */
+function splitPatterns(input: string) : string[] {
+    const output : string[] = [];
+    let current = '';
+    let depth = 0;
+
+    for (const char of input) {
+        if (char === '\n' || (char === ',' && depth === 0)) {
+            output.push(current);
+            current = '';
+            depth = 0;
+
+            continue;
+        }
+
+        if (char === '{') {
+            depth++;
+        } else if (char === '}') {
+            depth = Math.max(0, depth - 1);
+        }
+
+        current += char;
+    }
+
+    output.push(current);
+
+    return output;
+}
 
 function normalizePatterns(input: string | string[] = []) : string[] {
-    const patterns = Array.isArray(input) ? input : input.split(PATTERN_SEPARATOR);
+    const patterns = Array.isArray(input) ? input : splitPatterns(input);
 
     return patterns
         .map((pattern) => pattern.trim())
