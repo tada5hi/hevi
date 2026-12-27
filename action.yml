@@ -156,7 +156,7 @@ runs:
               CHART_EXCLUDE: ${{ inputs.exclude }}
               PUSH_HOST: ${{ inputs['push-host'] }}
               PUSH_USERNAME: ${{ inputs['push-username'] }}
-              HEVI_REGISTRY_PASSWORD: ${{ inputs['push-password'] }}
+              REGISTRY_PASSWORD: ${{ inputs['push-password'] }}
           run: |
               args=""
               if [ "${{ inputs['push-skip-existing'] }}" = "true" ]; then args="--skipExisting"; fi

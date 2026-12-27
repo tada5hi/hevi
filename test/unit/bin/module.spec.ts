@@ -79,8 +79,8 @@ describe('binary > module', () => {
         const bin = new NodeBinary();
 
         const output = await bin.execute(
-            ['-e', 'process.stdout.write(process.env.HEVI_TEST + String(!!process.env.PATH))'],
-            { env: { HEVI_TEST: 'value-' } },
+            ['-e', 'process.stdout.write(process.env.TEST_VALUE + String(!!process.env.PATH))'],
+            { env: { TEST_VALUE: 'value-' } },
         );
 
         expect(output).toEqual('value-true');

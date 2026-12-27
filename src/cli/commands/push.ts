@@ -43,7 +43,7 @@ export function defineCLIPushCommand() {
             },
             password: {
                 type: 'string',
-                description: 'Registry password (default: HEVI_REGISTRY_PASSWORD)',
+                description: 'Registry password (default: REGISTRY_PASSWORD)',
             },
             skipExisting: {
                 type: 'boolean',

@@ -11,10 +11,10 @@ import type { HelmChartManagerPushOptions, HelmChartManagerPushOptionsNormalized
 export function normalizeHelmChartsPushOptions(
     input: HelmChartManagerPushOptions,
 ) : HelmChartManagerPushOptionsNormalized {
-    const password = input.password || process.env.HEVI_REGISTRY_PASSWORD;
+    const password = input.password || process.env.REGISTRY_PASSWORD;
 
     if (!password) {
-        throw new Error('A registry password is required, either as option or via HEVI_REGISTRY_PASSWORD.');
+        throw new Error('A registry password is required, either as option or via REGISTRY_PASSWORD.');
     }
 
     return {

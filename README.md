@@ -139,7 +139,7 @@ npx hevi package <directory> --include <globs> --exclude <globs>
 Push the packaged charts to an OCI registry.
 
 ```bash
-export HEVI_REGISTRY_PASSWORD=<password>
+export REGISTRY_PASSWORD=<password>
 
 npx hevi push <directory> \
     --host <host> \
@@ -150,7 +150,7 @@ npx hevi push <directory> \
 |--------------|--------|----------|------------------------------------|
 | `--host`     | string | yes      | Push target, e.g. `ghcr.io` or `ghcr.io/acme/charts`. Authentication uses the bare registry. |
 | `--username` | string | yes      | Registry username.                 |
-| `--password` | string | no       | Registry password or token. Prefer `HEVI_REGISTRY_PASSWORD`, since arguments are readable by other processes of the machine. |
+| `--password` | string | no       | Registry password or token. Prefer `REGISTRY_PASSWORD`, since arguments are readable by other processes of the machine. |
 | `--skipExisting` | boolean | no  | Skip charts whose version already exists in the registry. |
 | `--include`  | string | no       | Globs of the chart directories to process, see [Filtering charts](#filtering-charts). |
 | `--exclude`  | string | no       | Globs of the chart directories to leave out. |
@@ -306,7 +306,7 @@ other steps:
                       --host ghcr.io \
                       --username ${{ github.actor }}
               env:
-                  HEVI_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+                  REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
 ```
 
 ### Pin the helm version
@@ -386,7 +386,7 @@ A `.env` file is loaded automatically by the CLI.
 | `GH_TOKEN`          | `release` | Fallback git token.                                              |
 | `GITHUB_REPOSITORY` | `release` | Source of `owner`/`repo` when they are not passed explicitly.    |
 | `GITHUB_SHA`        | `release` | Source of `commit` when it is not passed explicitly.             |
-| `HEVI_REGISTRY_PASSWORD` | `push` | Registry password when it is not passed explicitly.         |
+| `REGISTRY_PASSWORD` | `push`    | Registry password when it is not passed explicitly.             |
 | `RUNNER_TOOL_CACHE` | all       | Cache directory for downloaded binaries; defaults to the temp dir.|
 
 ## License

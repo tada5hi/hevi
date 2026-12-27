@@ -196,20 +196,20 @@ describe('helm > chart > helpers > push', () => {
     let password : string | undefined;
 
     beforeEach(() => {
-        password = process.env.HEVI_REGISTRY_PASSWORD;
-        delete process.env.HEVI_REGISTRY_PASSWORD;
+        password = process.env.REGISTRY_PASSWORD;
+        delete process.env.REGISTRY_PASSWORD;
     });
 
     afterEach(() => {
         if (typeof password === 'undefined') {
-            delete process.env.HEVI_REGISTRY_PASSWORD;
+            delete process.env.REGISTRY_PASSWORD;
         } else {
-            process.env.HEVI_REGISTRY_PASSWORD = password;
+            process.env.REGISTRY_PASSWORD = password;
         }
     });
 
     it('should fall back to the environment for the password', () => {
-        process.env.HEVI_REGISTRY_PASSWORD = 'from-env';
+        process.env.REGISTRY_PASSWORD = 'from-env';
 
         expect(normalizeHelmChartsPushOptions(input)).toEqual({
             ...input,
@@ -219,12 +219,12 @@ describe('helm > chart > helpers > push', () => {
     });
 
     it('should prefer an explicit password', () => {
-        process.env.HEVI_REGISTRY_PASSWORD = 'from-env';
+        process.env.REGISTRY_PASSWORD = 'from-env';
 
         expect(normalizeHelmChartsPushOptions({ ...input, password: 'explicit' }).password).toEqual('explicit');
     });
 
     it('should throw if there is no password', () => {
-        expect(() => normalizeHelmChartsPushOptions(input)).toThrow('HEVI_REGISTRY_PASSWORD');
+        expect(() => normalizeHelmChartsPushOptions(input)).toThrow('REGISTRY_PASSWORD');
     });
 });

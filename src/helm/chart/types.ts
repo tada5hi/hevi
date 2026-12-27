@@ -28,7 +28,7 @@ export type HelmChartManagerPushOptions = {
     host: string,
     username: string,
     /**
-     * default: HEVI_REGISTRY_PASSWORD
+     * default: REGISTRY_PASSWORD
      */
     password?: string,
 

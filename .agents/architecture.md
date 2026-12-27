@@ -182,7 +182,7 @@ The library takes configuration through option objects. The CLI additionally loa
 | `GH_TOKEN`          | Fallback token for `release`                                            |
 | `GITHUB_REPOSITORY` | Source of `owner`/`repo` via `@actions/github` context                  |
 | `GITHUB_REF`        | Presence triggers owner/repo inference from the Actions context         |
-| `HEVI_REGISTRY_PASSWORD` | Fallback registry password for `push`                             |
+| `REGISTRY_PASSWORD` | Fallback registry password for `push`                                     |
 | `RUNNER_TOOL_CACHE` | Base directory for downloaded binaries (otherwise `os.tmpdir()`)        |
 
 Output locations are fixed constants relative to the current working directory:
