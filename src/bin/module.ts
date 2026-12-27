@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import type { Options } from 'tinyexec';
 import { executeShellCommand } from '../utils';
-import type { BinaryOptions, IBinary } from './types';
+import type { BinaryExecuteOptions, BinaryOptions, IBinary } from './types';
 
 export abstract class Binary implements IBinary {
     protected version: string;
@@ -31,8 +31,12 @@ export abstract class Binary implements IBinary {
 
     // ---------------------------------------------------------------------------
 
-    async execute(args: string[]): Promise<string> {
-        const options = this.buildShellOptions();
+    async execute(args: string[], options: BinaryExecuteOptions = {}): Promise<string> {
+        const shellOptions = this.buildShellOptions();
+        const executeOptions : Partial<Options> = {
+            ...this.buildShellOptions(options.env),
+            stdin: options.input,
+        };
 
         let execPath :string | undefined;
 
@@ -41,14 +45,14 @@ export abstract class Binary implements IBinary {
             execPath = await executeShellCommand(
                 this.platform === 'win32' ? 'where' : 'which',
                 [this.name],
-                options,
+                shellOptions,
             );
         } catch {
             // the binary is not available in PATH and has to be downloaded
         }
 
         if (execPath) {
-            return executeShellCommand(this.name, args, options);
+            return executeShellCommand(this.name, args, executeOptions);
         }
 
         try {
@@ -71,7 +75,7 @@ export abstract class Binary implements IBinary {
         return executeShellCommand(
             this.name,
             args,
-            options,
+            executeOptions,
         );
     }
 
@@ -81,12 +85,13 @@ export abstract class Binary implements IBinary {
 
     // ---------------------------------------------------------------------------
 
-    protected buildShellOptions() : Partial<Options> {
+    protected buildShellOptions(env: Record<string, string> = {}) : Partial<Options> {
         return {
             nodeOptions: {
                 cwd: this.cwd,
                 env: {
                     ...process.env,
+                    ...env,
                     HELM_EXPERIMENTAL_OCI: '1',
                     PATH: this.directory + (this.platform === 'win32' ? ';' : ':') + process.env.PATH,
                 },

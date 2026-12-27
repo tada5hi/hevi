@@ -5,6 +5,12 @@ inputs:
         description: 'Directory that is scanned recursively for Chart.{yml,yaml} files.'
         required: false
         default: 'charts'
+    include:
+        description: 'Comma or line break separated globs of the chart directories to process, relative to directory. Applies to every phase.'
+        required: false
+    exclude:
+        description: 'Comma or line break separated globs of the chart directories to leave out, relative to directory. Takes precedence over include.'
+        required: false
 
     versionize:
         description: 'Bump or set the version of every chart.'
@@ -100,23 +106,35 @@ runs:
         - name: Versionize charts
           if: inputs.versionize == 'true'
           shell: bash
+          env:
+              CHART_INCLUDE: ${{ inputs.include }}
+              CHART_EXCLUDE: ${{ inputs.exclude }}
           run: |
               args=""
               if [ -n "${{ inputs.version }}" ]; then args="$args --version ${{ inputs.version }}"; fi
               if [ "${{ inputs['dry-run'] }}" = "true" ]; then args="$args --dryRun"; fi
 
-              node "${{ github.action_path }}/dist/cli.mjs" versionize "${{ inputs.directory }}" $args
+              node "${{ github.action_path }}/dist/cli.mjs" versionize "${{ inputs.directory }}" \
+                  --include="$CHART_INCLUDE" \
+                  --exclude="$CHART_EXCLUDE" $args
 
         - name: Package charts
           if: inputs.package == 'true'
           shell: bash
+          env:
+              CHART_INCLUDE: ${{ inputs.include }}
+              CHART_EXCLUDE: ${{ inputs.exclude }}
           run: |
-              node "${{ github.action_path }}/dist/cli.mjs" package "${{ inputs.directory }}"
+              node "${{ github.action_path }}/dist/cli.mjs" package "${{ inputs.directory }}" \
+                  --include="$CHART_INCLUDE" \
+                  --exclude="$CHART_EXCLUDE"
 
         - name: Release charts
           if: inputs.release == 'true'
           shell: bash
           env:
+              CHART_INCLUDE: ${{ inputs.include }}
+              CHART_EXCLUDE: ${{ inputs.exclude }}
               GITHUB_TOKEN: ${{ inputs.token }}
           run: |
               args=""
@@ -126,15 +144,19 @@ runs:
               if [ -n "${{ inputs['release-commit'] }}" ]; then args="$args --commit ${{ inputs['release-commit'] }}"; fi
               if [ "${{ inputs['release-generate-notes'] }}" = "true" ]; then args="$args --generateReleaseNotes"; fi
 
-              node "${{ github.action_path }}/dist/cli.mjs" release "${{ inputs.directory }}" $args
+              node "${{ github.action_path }}/dist/cli.mjs" release "${{ inputs.directory }}" \
+                  --include="$CHART_INCLUDE" \
+                  --exclude="$CHART_EXCLUDE" $args
 
         - name: Push charts
           if: inputs.push == 'true'
           shell: bash
           env:
+              CHART_INCLUDE: ${{ inputs.include }}
+              CHART_EXCLUDE: ${{ inputs.exclude }}
               PUSH_HOST: ${{ inputs['push-host'] }}
               PUSH_USERNAME: ${{ inputs['push-username'] }}
-              PUSH_PASSWORD: ${{ inputs['push-password'] }}
+              HEVI_REGISTRY_PASSWORD: ${{ inputs['push-password'] }}
           run: |
               args=""
               if [ "${{ inputs['push-skip-existing'] }}" = "true" ]; then args="--skipExisting"; fi
@@ -142,4 +164,5 @@ runs:
               node "${{ github.action_path }}/dist/cli.mjs" push "${{ inputs.directory }}" \
                   --host "$PUSH_HOST" \
                   --username "$PUSH_USERNAME" \
-                  --password "$PUSH_PASSWORD" $args
+                  --include="$CHART_INCLUDE" \
+                  --exclude="$CHART_EXCLUDE" $args

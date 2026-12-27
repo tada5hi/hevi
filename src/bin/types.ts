@@ -27,6 +27,19 @@ export type BinaryOptions = {
     cwd?: string
 };
 
+export type BinaryExecuteOptions = {
+    /**
+     * Data written to stdin. Use it for secrets, since the arguments are
+     * readable by every process of the machine.
+     */
+    input?: string,
+
+    /**
+     * Variables added to the environment of the process.
+     */
+    env?: Record<string, string>
+};
+
 /**
  * An executable which is either resolved via PATH or downloaded on demand.
  *
@@ -38,8 +51,9 @@ export interface IBinary {
      * Run the binary with the given arguments and resolve with its stdout.
      *
      * @param args
+     * @param options
      */
-    execute(args: string[]) : Promise<string>;
+    execute(args: string[], options?: BinaryExecuteOptions) : Promise<string>;
 
     /**
      * Download the binary into {@see directory}.

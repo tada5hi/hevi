@@ -40,6 +40,7 @@ Everything under `test/unit/` mirroring the `src/` layout:
 | `helm/chart/helpers.spec.ts`                    | Option normalization incl. environment fallbacks              |
 | `helm/chart/manager.spec.ts`                    | Version bump/set against the fixtures (dry run)               |
 | `helm/chart/manager-save.spec.ts`               | Writing to disk in a temp directory, single/duplicate load    |
+| `helm/chart/manager-filter.spec.ts`             | Include/exclude globs of `loadMany()`                         |
 | `helm/chart/manager-commands.spec.ts`           | `helm`/`cr` argument construction via fakes                   |
 
 ## Test Helpers & Fixtures

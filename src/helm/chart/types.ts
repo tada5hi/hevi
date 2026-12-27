@@ -6,7 +6,7 @@
  */
 
 import type { IBinary } from '../../bin';
-import type { HelmChartsReleaseOptions, HelmChartsVersionizeOptions } from './helpers';
+import type { HelmChartsLoadOptions, HelmChartsReleaseOptions, HelmChartsVersionizeOptions } from './helpers';
 
 export type HelmChart = {
     apiVersion: string,
@@ -27,7 +27,10 @@ export type HelmChartDependency = {
 export type HelmChartManagerPushOptions = {
     host: string,
     username: string,
-    password: string,
+    /**
+     * default: HEVI_REGISTRY_PASSWORD
+     */
+    password?: string,
 
     /**
      * Skip charts whose name and version already exist in the registry,
@@ -36,6 +39,17 @@ export type HelmChartManagerPushOptions = {
      * default: false
      */
     skipExisting?: boolean,
+};
+
+export type HelmChartManagerPushOptionsNormalized = {
+    host: string,
+    username: string,
+    password: string,
+
+    /**
+     * Skip charts whose name and version already exist in the registry.
+     */
+    skipExisting: boolean,
 };
 
 export type HelmChartManagerOptions = {
@@ -148,8 +162,9 @@ export interface IHelmChartManager {
      * Load all charts below the given directory.
      *
      * @param directory
+     * @param options
      */
-    loadMany(directory: string) : Promise<void>;
+    loadMany(directory: string, options?: HelmChartsLoadOptions) : Promise<void>;
 
     /**
      * Set/bump the version of all loaded charts.
@@ -165,6 +180,8 @@ export interface IHelmChartManager {
 
     /**
      * Release all packaged charts to GitHub.
+     *
+     * Resolves with the loaded charts that have a packaged archive.
      *
      * @param input
      */

@@ -10,14 +10,16 @@ import { buildFilePath, locateMany, read } from 'locter';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HELM_OUTPUT_INDEX_DIRECTORY, HELM_OUTPUT_PACKAGE_DIRECTORY } from './constants';
-import type { HelmChartsReleaseOptions, HelmChartsVersionizeOptions } from './helpers';
+import type { HelmChartsLoadOptions, HelmChartsReleaseOptions, HelmChartsVersionizeOptions } from './helpers';
 import { HelmChartContainer } from './module';
 import {
     extractRegistryHost,
+    normalizeHelmChartsLoadOptions,
+    normalizeHelmChartsPushOptions,
     normalizeHelmChartsReleaseOptions,
     normalizeHelmChartsVersionOptions,
 } from './helpers';
-import type { IBinary } from '../../bin';
+import type { BinaryExecuteOptions, IBinary } from '../../bin';
 import {
     HelmBinary,
     HelmChartReleaserBinary,
@@ -28,6 +30,24 @@ import type {
     IHelmChartContainer,
     IHelmChartManager,
 } from './types';
+
+/**
+ * Turn the glob pattern of a chart directory into one matching its Chart.yaml.
+ *
+ * @param pattern
+ */
+function buildChartPattern(pattern: string) : string {
+    return path.posix.join(pattern, 'Chart.{yml,yaml}');
+}
+
+/**
+ * Path of the archive `helm package` creates for a chart.
+ *
+ * @param chart
+ */
+function buildPackagePath(chart: IHelmChartContainer) : string {
+    return `${HELM_OUTPUT_PACKAGE_DIRECTORY}/${chart.data.name}-${chart.data.version}.tgz`;
+}
 
 export class HelmChartManager implements IHelmChartManager {
     protected graph : Graph<string>;
@@ -81,13 +101,16 @@ export class HelmChartManager implements IHelmChartManager {
      * Load multiple chart repositories from the file system.
      *
      * @param directory
+     * @param input
      */
-    async loadMany(directory: string) : Promise<void> {
+    async loadMany(directory: string, input: HelmChartsLoadOptions = {}) : Promise<void> {
+        const options = normalizeHelmChartsLoadOptions(input);
+
         this.items = {};
         this.graph = new Graph();
 
-        const locations = await locateMany('**/Chart.{yml,yaml}', {
-            ignore: ['node_modules/**'],
+        const locations = await locateMany(options.include.map(buildChartPattern), {
+            ignore: ['node_modules/**', ...options.exclude.map(buildChartPattern)],
             onlyFiles: true,
             cwd: directory,
         });
@@ -235,10 +258,6 @@ export class HelmChartManager implements IHelmChartManager {
             );
         }
 
-        if (options.token) {
-            uploadArgs.push('-t', options.token);
-        }
-
         if (options.branch) {
             uploadArgs.push('--pages-branch', options.branch);
         }
@@ -257,13 +276,19 @@ export class HelmChartManager implements IHelmChartManager {
             uploadOnlyArgs.push('--commit', options.commit);
         }
 
+        // cr binds CR_* variables to its flags, which keeps the token out of the
+        // argument list
+        const executeOptions : BinaryExecuteOptions = options.token ?
+            { env: { CR_TOKEN: options.token } } :
+            {};
+
         // release step
         await this.helmChartReleaserBinary.execute([
             'upload',
             '--skip-existing',
             ...uploadOnlyArgs,
             ...uploadArgs,
-        ]);
+        ], executeOptions);
 
         // update index step
         await this.helmChartReleaserBinary.execute([
@@ -272,17 +297,22 @@ export class HelmChartManager implements IHelmChartManager {
             '--index-path',
             `${HELM_OUTPUT_INDEX_DIRECTORY}/index.yaml`,
             ...uploadArgs,
-        ]);
+        ], executeOptions);
 
-        return Object.values(this.items);
+        // cr uploads the content of the package directory, which does not have to
+        // cover every loaded chart
+        return Object.values(this.items)
+            .filter((chart) => fs.existsSync(buildPackagePath(chart)));
     }
 
     /**
      * Push all scanned helm charts to specific oci registry.
      *
-     * @param options
+     * @param input
      */
-    async pushCharts(options: HelmChartManagerPushOptions) {
+    async pushCharts(input: HelmChartManagerPushOptions) {
+        const options = normalizeHelmChartsPushOptions(input);
+
         // The host may carry a path (ghcr.io/acme/charts), which is where the
         // charts are pushed to, but helm >= 4 rejects anything other than a bare
         // registry when authenticating.
@@ -300,9 +330,8 @@ export class HelmChartManager implements IHelmChartManager {
             registry,
             '--username',
             options.username,
-            '--password',
-            options.password,
-        ]);
+            '--password-stdin',
+        ], { input: options.password });
 
         const graphFlat = topologicalSort(this.graph)
             .reverse();
@@ -326,7 +355,7 @@ export class HelmChartManager implements IHelmChartManager {
 
             await this.helmBinary.execute([
                 'push',
-                `${HELM_OUTPUT_PACKAGE_DIRECTORY}/${chart.data.name}-${chart.data.version}.tgz`,
+                buildPackagePath(chart),
                 `oci://${options.host}`,
             ]);
 

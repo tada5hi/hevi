@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IBinary } from '../../src';
+import type { BinaryExecuteOptions, IBinary } from '../../src';
 
 /**
  * In-memory {@see IBinary} which records the arguments it was called with
@@ -13,6 +13,11 @@ import type { IBinary } from '../../src';
  */
 export class FakeBinary implements IBinary {
     readonly calls : string[][] = [];
+
+    /**
+     * Options of every recorded call, index-aligned with {@see calls}.
+     */
+    readonly callOptions : (BinaryExecuteOptions | undefined)[] = [];
 
     readonly directory : string = '/tmp/hevi-fake-binary';
 
@@ -34,8 +39,9 @@ export class FakeBinary implements IBinary {
         this.output = output;
     }
 
-    async execute(args: string[]) : Promise<string> {
+    async execute(args: string[], options?: BinaryExecuteOptions) : Promise<string> {
         this.calls.push(args);
+        this.callOptions.push(options);
 
         if (this.failWhen(args)) {
             throw new Error(`fake ${this.name} failed: ${args.join(' ')}`);
