@@ -23,6 +23,14 @@ export function defineCLIPushCommand() {
                 default: '.',
                 description: 'Relative directory path (default: .)',
             },
+            include: {
+                type: 'string',
+                description: 'Comma separated globs of the chart directories to process, relative to the directory.',
+            },
+            exclude: {
+                type: 'string',
+                description: 'Comma separated globs of the chart directories to leave out, relative to the directory.',
+            },
             host: {
                 type: 'string',
                 description: 'Registry host (e.g. ghcr.io)',
@@ -35,8 +43,7 @@ export function defineCLIPushCommand() {
             },
             password: {
                 type: 'string',
-                description: 'Registry password',
-                required: true,
+                description: 'Registry password (default: HEVI_REGISTRY_PASSWORD)',
             },
             skipExisting: {
                 type: 'boolean',
@@ -47,7 +54,10 @@ export function defineCLIPushCommand() {
         async setup(ctx) {
             const manager = new HelmChartManager();
 
-            await manager.loadMany(ctx.args.directory);
+            await manager.loadMany(ctx.args.directory, {
+                include: ctx.args.include,
+                exclude: ctx.args.exclude,
+            });
 
             try {
                 const charts = await manager.pushCharts({

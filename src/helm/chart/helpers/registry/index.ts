@@ -6,3 +6,4 @@
  */
 
 export * from './host';
+export * from './normalize';

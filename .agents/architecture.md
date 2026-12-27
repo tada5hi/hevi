@@ -48,6 +48,9 @@ version into the parent's `dependencies[].version` entry. This is what keeps `fo
 `chmod 0755`-ed. This means a locally installed `helm` always wins, and CI runs get a cached
 download per version.
 
+Secrets never go into `args`, since the argument list is readable by every process of the machine.
+Pass them through `options.input` (stdin) or `options.env`.
+
 ### 3. Depend on interfaces, not concrete classes
 
 Classes are abstracted behind `I`-prefixed interfaces and consumers reference the interface.
@@ -61,7 +64,7 @@ The port, in `src/bin/types.ts`:
 
 ```typescript
 export interface IBinary {
-    execute(args: string[]) : Promise<string>;
+    execute(args: string[], options?: BinaryExecuteOptions) : Promise<string>;
     download() : Promise<void>;
     readonly directory : string;
     readonly name : string;
@@ -133,7 +136,7 @@ Input:
   └── a directory containing one or more Chart.{yml,yaml} files
 
 Processing:
-  1. locateMany('**/Chart.{yml,yaml}', { cwd, ignore: ['node_modules/**'] })
+  1. locateMany('<include>/Chart.{yml,yaml}', { cwd, ignore: ['node_modules/**', '<exclude>/Chart.{yml,yaml}'] })
   2. read() each file -> new HelmChartContainer(data, { path })
   3. register a graph node per chart directory; add an edge per file:// dependency
   4. topologicalSort(graph).reverse()  -> leaves first
@@ -179,6 +182,7 @@ The library takes configuration through option objects. The CLI additionally loa
 | `GH_TOKEN`          | Fallback token for `release`                                            |
 | `GITHUB_REPOSITORY` | Source of `owner`/`repo` via `@actions/github` context                  |
 | `GITHUB_REF`        | Presence triggers owner/repo inference from the Actions context         |
+| `HEVI_REGISTRY_PASSWORD` | Fallback registry password for `push`                             |
 | `RUNNER_TOOL_CACHE` | Base directory for downloaded binaries (otherwise `os.tmpdir()`)        |
 
 Output locations are fixed constants relative to the current working directory:

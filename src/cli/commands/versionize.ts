@@ -23,6 +23,14 @@ export function defineCLIVersionizeCommand() {
                 default: '.',
                 description: 'Relative directory path (default: .)',
             },
+            include: {
+                type: 'string',
+                description: 'Comma separated globs of the chart directories to process, relative to the directory.',
+            },
+            exclude: {
+                type: 'string',
+                description: 'Comma separated globs of the chart directories to leave out, relative to the directory.',
+            },
             dryRun: {
                 type: 'boolean',
                 description: 'Skip writing the changes to the file system.',
@@ -36,7 +44,10 @@ export function defineCLIVersionizeCommand() {
         async setup(ctx) {
             const manager = new HelmChartManager();
 
-            await manager.loadMany(ctx.args.directory);
+            await manager.loadMany(ctx.args.directory, {
+                include: ctx.args.include,
+                exclude: ctx.args.exclude,
+            });
 
             try {
                 const charts = await manager.versionizeCharts({

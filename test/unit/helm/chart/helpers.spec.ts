@@ -13,6 +13,8 @@ import {
     it,
 } from 'vitest';
 import {
+    normalizeHelmChartsLoadOptions,
+    normalizeHelmChartsPushOptions,
     normalizeHelmChartsReleaseOptions,
     normalizeHelmChartsVersionOptions,
 } from '../../../../src';
@@ -143,5 +145,86 @@ describe('helm > chart > helpers > release', () => {
         process.env.GITHUB_SHA = 'abc123';
 
         expect(normalizeHelmChartsReleaseOptions({ commit: 'def456' }).commit).toEqual('def456');
+    });
+});
+
+describe('helm > chart > helpers > load', () => {
+    it('should include everything by default', () => {
+        expect(normalizeHelmChartsLoadOptions()).toEqual({ include: ['**'], exclude: [] });
+    });
+
+    it('should treat blank filters as absent', () => {
+        expect(normalizeHelmChartsLoadOptions({ include: '', exclude: ' , ' })).toEqual({
+            include: ['**'],
+            exclude: [],
+        });
+    });
+
+    it('should split strings by comma and line break', () => {
+        expect(normalizeHelmChartsLoadOptions({ include: 'foo, apps/*', exclude: 'legacy/**\nbar\n' })).toEqual({
+            include: ['foo', 'apps/*'],
+            exclude: ['legacy/**', 'bar'],
+        });
+    });
+
+    it('should not split inside of braces', () => {
+        expect(normalizeHelmChartsLoadOptions({ exclude: 'legacy,apps/{a,b},{c,d}/**' }).exclude)
+            .toEqual(['legacy', 'apps/{a,b}', '{c,d}/**']);
+    });
+
+    it('should not split inside of nested braces', () => {
+        const input = 'apps/{api,worker-{blue,green}},legacy';
+        const expected = ['apps/{api,worker-{blue,green}}', 'legacy'];
+
+        expect(normalizeHelmChartsLoadOptions({ include: input, exclude: input })).toEqual({
+            include: expected,
+            exclude: expected,
+        });
+    });
+
+    it('should keep an empty include array', () => {
+        expect(normalizeHelmChartsLoadOptions({ include: [] }).include).toEqual([]);
+    });
+
+    it('should keep array entries verbatim', () => {
+        expect(normalizeHelmChartsLoadOptions({ include: ['{foo,bar}'] }).include).toEqual(['{foo,bar}']);
+    });
+});
+
+describe('helm > chart > helpers > push', () => {
+    const input = { host: 'ghcr.io', username: 'user' };
+    let password : string | undefined;
+
+    beforeEach(() => {
+        password = process.env.HEVI_REGISTRY_PASSWORD;
+        delete process.env.HEVI_REGISTRY_PASSWORD;
+    });
+
+    afterEach(() => {
+        if (typeof password === 'undefined') {
+            delete process.env.HEVI_REGISTRY_PASSWORD;
+        } else {
+            process.env.HEVI_REGISTRY_PASSWORD = password;
+        }
+    });
+
+    it('should fall back to the environment for the password', () => {
+        process.env.HEVI_REGISTRY_PASSWORD = 'from-env';
+
+        expect(normalizeHelmChartsPushOptions(input)).toEqual({
+            ...input,
+            password: 'from-env',
+            skipExisting: false,
+        });
+    });
+
+    it('should prefer an explicit password', () => {
+        process.env.HEVI_REGISTRY_PASSWORD = 'from-env';
+
+        expect(normalizeHelmChartsPushOptions({ ...input, password: 'explicit' }).password).toEqual('explicit');
+    });
+
+    it('should throw if there is no password', () => {
+        expect(() => normalizeHelmChartsPushOptions(input)).toThrow('HEVI_REGISTRY_PASSWORD');
     });
 });

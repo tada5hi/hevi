@@ -66,4 +66,47 @@ describe('binary > module', () => {
             .rejects
             .toThrow('boom');
     });
+
+    it('should write the input to stdin', async () => {
+        const bin = new NodeBinary();
+
+        const output = await bin.execute(['-e', 'process.stdin.pipe(process.stdout)'], { input: 'secret' });
+
+        expect(output).toEqual('secret');
+    });
+
+    it('should extend the environment', async () => {
+        const bin = new NodeBinary();
+
+        const output = await bin.execute(
+            ['-e', 'process.stdout.write(process.env.HEVI_TEST + String(!!process.env.PATH))'],
+            { env: { HEVI_TEST: 'value-' } },
+        );
+
+        expect(output).toEqual('value-true');
+    });
+
+    it('should prefer provided variables over the defaults', async () => {
+        const bin = new NodeBinary();
+        const custom = path.join(os.tmpdir(), 'hevi-custom-path');
+
+        const output = await bin.execute(
+            ['-e', 'process.stdout.write(process.env.HELM_EXPERIMENTAL_OCI + process.env.PATH)'],
+            { env: { HELM_EXPERIMENTAL_OCI: '0', PATH: `${custom}${path.delimiter}${process.env.PATH}` } },
+        );
+
+        expect(output.startsWith('0')).toBeTruthy();
+        expect(output.split(path.delimiter)).toContain(custom);
+    });
+
+    it('should surface stderr when the process exits without reading stdin', async () => {
+        const bin = new NodeBinary();
+
+        // larger than any pipe buffer, so the write is guaranteed to hit a closed pipe
+        const input = 'x'.repeat(4 * 1024 * 1024);
+
+        await expect(bin.execute(['-e', 'process.stderr.write("boom"); process.exit(1);'], { input }))
+            .rejects
+            .toThrow('boom');
+    });
 });

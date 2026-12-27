@@ -25,6 +25,7 @@ to be installed up front.
 - [Installation](#installation)
 - [How it works](#how-it-works)
 - [CLI](#cli)
+  - [Filtering charts](#filtering-charts)
   - [versionize](#versionize)
   - [package](#package)
   - [push](#push)
@@ -84,6 +85,30 @@ npx hevi <command> [directory] [options]
 Every command takes an optional `directory` positional (default `.`), the relative path
 that is scanned recursively for `Chart.{yml,yaml}`. `node_modules` is ignored.
 
+### Filtering charts
+
+Every command accepts `--include` and `--exclude`. Both take comma separated globs in a
+single option (a repeated option overrides the previous one) that are matched against the
+chart directory, relative to `directory`:
+
+```bash
+npx hevi package ./charts --include 'apps/**' --exclude 'apps/legacy,apps/*-test'
+```
+
+| Pattern   | Matches                                          |
+|-----------|--------------------------------------------------|
+| `apps`    | the chart in `apps`, not the ones below          |
+| `apps/*`  | charts in the direct subdirectories of `apps`    |
+| `apps/**` | the chart in `apps` and every chart below        |
+
+`--exclude` takes precedence over `--include`. Hevi neither reads nor modifies charts
+that are filtered out, so a `file://` dependency on one keeps its current version (`package`
+still bundles it, since helm resolves the dependency). Quote the
+patterns to keep the shell from expanding them.
+
+`release` uploads everything in `.hevi/packages`, so the `package` filters decide what is
+released. Pass the same filters to `release` if an excluded `Chart.yaml` can not be parsed.
+
 ### versionize
 
 Bump or set the version of every chart, propagating new versions into dependent charts.
@@ -97,6 +122,8 @@ npx hevi versionize <directory> --version <version> --dryRun
 | `directory` | positional| `.`     | Relative path where the helm charts are located.                  |
 | `--version` | string    | –       | Semver version to set. Omit to bump the patch version instead.    |
 | `--dryRun`  | boolean   | `false` | Report what would change without writing to the file system.      |
+| `--include` | string    | –       | Globs of the chart directories to process, see [Filtering charts](#filtering-charts). |
+| `--exclude` | string    | –       | Globs of the chart directories to leave out.                     |
 
 ### package
 
@@ -104,7 +131,7 @@ Package every chart into `.hevi/packages`. Runs `helm dependency update` first, 
 temporarily registers any `http(s)` chart repositories the dependencies reference.
 
 ```bash
-npx hevi package <directory>
+npx hevi package <directory> --include <globs> --exclude <globs>
 ```
 
 ### push
@@ -112,18 +139,21 @@ npx hevi package <directory>
 Push the packaged charts to an OCI registry.
 
 ```bash
+export HEVI_REGISTRY_PASSWORD=<password>
+
 npx hevi push <directory> \
     --host <host> \
-    --username <username> \
-    --password <password>
+    --username <username>
 ```
 
 | Option       | Type   | Required | Description                        |
 |--------------|--------|----------|------------------------------------|
 | `--host`     | string | yes      | Push target, e.g. `ghcr.io` or `ghcr.io/acme/charts`. Authentication uses the bare registry. |
 | `--username` | string | yes      | Registry username.                 |
-| `--password` | string | yes      | Registry password or token.        |
+| `--password` | string | no       | Registry password or token. Prefer `HEVI_REGISTRY_PASSWORD`, since arguments are readable by other processes of the machine. |
 | `--skipExisting` | boolean | no  | Skip charts whose version already exists in the registry. |
+| `--include`  | string | no       | Globs of the chart directories to process, see [Filtering charts](#filtering-charts). |
+| `--exclude`  | string | no       | Globs of the chart directories to leave out. |
 
 Run `package` first, since `push` uploads the archives from `.hevi/packages`.
 
@@ -146,7 +176,9 @@ npx hevi release <directory> \
 | `--repo`   | string | inferred   | GitHub repository name.                                           |
 | `--branch` | string | `gh-pages` | Branch the charts and `index.yaml` are published to.               |
 | `--commit` | string | `GITHUB_SHA` | Commit the created releases point to. Required outside of GitHub Actions. |
-| `--token`  | string | inferred   | Git token.                                                        |
+| `--token`  | string | inferred   | Git token. Prefer `GITHUB_TOKEN`, since arguments are readable by other processes of the machine. |
+| `--include` | string | – | Globs of the chart directories to read, see [Filtering charts](#filtering-charts). |
+| `--exclude` | string | – | Globs of the chart directories to leave out. |
 | `--generateReleaseNotes` | boolean | `false` | Let GitHub generate the release name and body from merged pull requests. |
 
 Inside GitHub Actions, `--owner`, `--repo`, `--commit` and `--token` are read from the environment
@@ -181,6 +213,8 @@ versionize, package, release, push.
 | Input            | Default        | Description                                                       |
 |------------------|----------------|-------------------------------------------------------------------|
 | `directory`      | `charts`       | Directory scanned for `Chart.{yml,yaml}` files.                    |
+| `include`        | –              | Globs of the chart directories to process, separated by comma or line break. Applies to every phase. |
+| `exclude`        | –              | Globs of the chart directories to leave out. Takes precedence over `include`. |
 | `versionize`     | `false`        | Bump or set the version of every chart.                            |
 | `version`        | –              | Explicit semver version. Bumps the patch version when empty.       |
 | `dry-run`        | `false`        | Run versionize without writing.                                    |
@@ -270,8 +304,9 @@ other steps:
             - run: |
                   npx hevi push ./charts \
                       --host ghcr.io \
-                      --username ${{ github.actor }} \
-                      --password ${{ secrets.GITHUB_TOKEN }}
+                      --username ${{ github.actor }}
+              env:
+                  HEVI_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
 ```
 
 ### Pin the helm version
@@ -303,7 +338,7 @@ Everything the CLI does is available as a library.
 import { HelmChartManager } from 'hevi';
 
 const manager = new HelmChartManager();
-await manager.loadMany('./charts');
+await manager.loadMany('./charts', { exclude: ['legacy/**'] });
 
 const charts = await manager.versionizeCharts({ version: '1.4.0' });
 
@@ -351,6 +386,7 @@ A `.env` file is loaded automatically by the CLI.
 | `GH_TOKEN`          | `release` | Fallback git token.                                              |
 | `GITHUB_REPOSITORY` | `release` | Source of `owner`/`repo` when they are not passed explicitly.    |
 | `GITHUB_SHA`        | `release` | Source of `commit` when it is not passed explicitly.             |
+| `HEVI_REGISTRY_PASSWORD` | `push` | Registry password when it is not passed explicitly.         |
 | `RUNNER_TOOL_CACHE` | all       | Cache directory for downloaded binaries; defaults to the temp dir.|
 
 ## License

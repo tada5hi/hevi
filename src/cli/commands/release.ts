@@ -23,6 +23,14 @@ export function defineCLIReleaseCommand() {
                 default: '.',
                 description: 'Relative directory path (default: .)',
             },
+            include: {
+                type: 'string',
+                description: 'Comma separated globs of the chart directories to read, relative to the directory. Does not affect which packages are uploaded.',
+            },
+            exclude: {
+                type: 'string',
+                description: 'Comma separated globs of the chart directories to leave out, relative to the directory. Does not affect which packages are uploaded.',
+            },
             owner: {
                 type: 'string',
                 description: 'Github owner name (user or organization)',
@@ -52,7 +60,10 @@ export function defineCLIReleaseCommand() {
         async setup(ctx) {
             const manager = new HelmChartManager();
 
-            await manager.loadMany(ctx.args.directory);
+            await manager.loadMany(ctx.args.directory, {
+                include: ctx.args.include,
+                exclude: ctx.args.exclude,
+            });
 
             try {
                 const charts = await manager.releaseCharts({

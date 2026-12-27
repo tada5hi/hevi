@@ -155,8 +155,6 @@ describe('helm > chart > manager > commands', () => {
             'tada5hi',
             '-r',
             'hevi',
-            '-t',
-            'secret',
             '--pages-branch',
             'gh-pages',
         ]);
@@ -172,11 +170,32 @@ describe('helm > chart > manager > commands', () => {
             'tada5hi',
             '-r',
             'hevi',
-            '-t',
-            'secret',
             '--pages-branch',
             'gh-pages',
         ]);
+    });
+
+    it('should hand the release token over via the environment only', async () => {
+        await manager.releaseCharts({
+            owner: 'tada5hi',
+            repo: 'hevi',
+            token: 'secret',
+        });
+
+        expect(helmChartReleaserBinary.calls.flat()).not.toContain('secret');
+        expect(helmChartReleaserBinary.callOptions).toEqual([
+            { env: { CR_TOKEN: 'secret' } },
+            { env: { CR_TOKEN: 'secret' } },
+        ]);
+    });
+
+    it('should report only charts with a packaged archive as released', async () => {
+        await fs.promises.mkdir(path.join(directory, '.hevi', 'packages'), { recursive: true });
+        await fs.promises.writeFile(path.join(directory, '.hevi', 'packages', 'bar-0.1.0.tgz'), '');
+
+        const charts = await manager.releaseCharts({ owner: 'tada5hi', repo: 'hevi' });
+
+        expect(charts.map((chart) => chart.data.name)).toEqual(['bar']);
     });
 
     it('should not generate release notes by default', async () => {
@@ -246,8 +265,7 @@ describe('helm > chart > manager > commands', () => {
             'ghcr.io',
             '--username',
             'user',
-            '--password',
-            'pass',
+            '--password-stdin',
         ]);
 
         const pushed = helmBinary.calls
@@ -260,6 +278,20 @@ describe('helm > chart > manager > commands', () => {
         ]);
 
         expect(helmBinary.calls[helmBinary.calls.length - 1]).toEqual(['registry', 'logout', 'ghcr.io']);
+    });
+
+    it('should hand the registry password over via stdin only', async () => {
+        await manager.pushCharts({
+            host: 'ghcr.io',
+            username: 'user',
+            password: 'pass',
+        });
+
+        const inputs = helmBinary.callOptions.map((options) => options?.input);
+
+        expect(helmBinary.calls.flat()).not.toContain('pass');
+        expect(inputs.filter((input) => typeof input !== 'undefined')).toEqual(['pass']);
+        expect(inputs[1]).toEqual('pass');
     });
 
     it('should authenticate against the bare registry when the host carries a path', async () => {
@@ -277,8 +309,7 @@ describe('helm > chart > manager > commands', () => {
             'ghcr.io',
             '--username',
             'user',
-            '--password',
-            'pass',
+            '--password-stdin',
         ]);
 
         expect(helmBinary.callsOf('push').map((args) => args[2])).toEqual([

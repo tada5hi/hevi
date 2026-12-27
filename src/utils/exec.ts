@@ -13,7 +13,13 @@ export async function executeShellCommand(
     args: string[] = [],
     options : Partial<Options> = {},
 ) : Promise<string> {
-    const output = await x(cmd, args, options);
+    const child = x(cmd, args, options);
+
+    // A process may exit without reading its stdin (EPIPE). The exit code and
+    // stderr describe the failure, so the stream error must not go unhandled.
+    child.process?.stdin?.on('error', () => {});
+
+    const output = await child;
 
     if (
         output.exitCode &&

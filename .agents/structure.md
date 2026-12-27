@@ -13,7 +13,7 @@ hevi/
 │   ├── version-bump.ts                # semver bump helper
 │   ├── bin/                           # external binaries (helm, cr)
 │   │   ├── module.ts                  # abstract Binary implements IBinary
-│   │   ├── types.ts                   # BinaryOptions, IBinary
+│   │   ├── types.ts                   # BinaryOptions, BinaryExecuteOptions, IBinary
 │   │   ├── helm/                      # HelmBinary + HelmBinOptions
 │   │   └── helm-chart-releaser/       # HelmChartReleaserBinary + options
 │   ├── helm/
@@ -24,6 +24,8 @@ hevi/
 │   │       ├── types.ts               # HelmChart, I* interfaces, option types
 │   │       ├── constants.ts           # .hevi output directories
 │   │       └── helpers/
+│   │           ├── load/              # normalizeHelmChartsLoadOptions
+│   │           ├── registry/          # extractRegistryHost, normalizeHelmChartsPushOptions
 │   │           ├── version/           # normalizeHelmChartsVersionOptions
 │   │           └── push/              # normalizeHelmChartsReleaseOptions
 │   ├── cli/
